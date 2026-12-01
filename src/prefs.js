@@ -12,15 +12,6 @@ export default class KeepAwakePreferences extends ExtensionPreferences {
         const _ = this.gettext.bind(this);
         const settings = this.getSettings();
         const page = new Adw.PreferencesPage({title: _('General')});
-        const power = new Adw.PreferencesGroup({title: _('Power')});
-        const lid = new Adw.SwitchRow({
-            title: _('Suspend on lid close with an external monitor'),
-            subtitle: _('Applies even when the Keep Awake tile is off. Does not prevent wake-ups.'),
-        });
-        settings.bind(Key.SUSPEND_ON_DOCKED_LID_CLOSE, lid, 'active', Gio.SettingsBindFlags.DEFAULT);
-        power.add(lid);
-        page.add(power);
-
         const appearance = new Adw.PreferencesGroup({title: _('Appearance')});
         const panelIcon = new Adw.SwitchRow({
             title: _('Show panel icon'),

@@ -22,12 +22,7 @@ Keep Awake starts off and turns off on screen lock or timer expiry.
 
 | Setting | Effect |
 | --- | --- |
-| **Suspend on lid close with an external monitor** | Request suspend if the laptop lid closes while an external display is active. Off by default. Works with the tile off and the screen locked, as long as the extension is enabled. |
 | **Show panel icon** | Show the coffee cup while Keep Awake is active. |
-
-The lid option requests suspend, not shutdown. Test with the **Keep Awake**
-tile off first: system policy and sleep inhibitors still apply. The extension
-cannot prevent unexpected wake-ups and does not try to suspend again on wake.
 
 ## Removal
 
