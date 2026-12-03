@@ -13,6 +13,10 @@ The visibility setting does not affect inhibition or timers.
 its inhibitor. The preset is not persisted. Locking releases the inhibitor and
 hides the tile and icon.
 
+The preferences window binds **Start on login** to `start-on-login`.
+When enabled, the extension makes one activation attempt after the session
+manager becomes available. Locking cancels any pending startup request.
+
 ## Session inhibition
 
 `src/inhibitor.js` calls `org.gnome.SessionManager.Inhibit` with `IDLE` (`8`)

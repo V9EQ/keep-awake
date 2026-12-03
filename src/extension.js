@@ -14,6 +14,7 @@ import {AwakeTimer} from './timer.js';
 export default class KeepAwakeExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
+        this._startPending = this._settings.get_boolean(Key.START_ON_LOGIN);
         const title = _('Keep Awake');
         const icon = new Gio.FileIcon({file: this.dir.resolve_relative_path('icons/keep-awake-symbolic.svg')});
         this._indicator = new SystemIndicator();
@@ -36,6 +37,13 @@ export default class KeepAwakeExtension extends Extension {
         this._inhibitor = new SessionInhibitor(this.uuid, _('Keep the session awake'), state => {
             this._updateTimer();
             this._updateToggle(state);
+
+            if (state === State.OFF && this._startPending) {
+                // Wait for the session manager, then consume the request before activating.
+                this._startPending = false;
+                if (this._settings.get_boolean(Key.START_ON_LOGIN))
+                    this._inhibitor.activate();
+            }
         }, this.getLogger());
         this._toggle.connect('clicked', () => {
             if (!Main.sessionMode.isLocked) {
@@ -80,6 +88,7 @@ export default class KeepAwakeExtension extends Extension {
     _onSessionModeChanged() {
         const {isLocked, allowSettings} = Main.sessionMode;
         if (isLocked) {
+            this._startPending = false;
             this._toggle.menu.close();
             this._inhibitor.deactivate();
         }

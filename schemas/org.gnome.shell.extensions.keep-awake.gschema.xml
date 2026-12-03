@@ -7,5 +7,10 @@
       <summary>Show panel icon</summary>
       <description>Show the Keep Awake icon in the top panel when the mode is active.</description>
     </key>
+    <key name="start-on-login" type="b">
+      <default>false</default>
+      <summary>Start on login</summary>
+      <description>Automatically activate Keep Awake when the extension loads in an unlocked GNOME session.</description>
+    </key>
   </schema>
 </schemalist>

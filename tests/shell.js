@@ -32,8 +32,9 @@ export async function run() {
         },
     });
     service.export(Gio.DBus.session, '/org/gnome/SessionManager');
-    const owner = Gio.bus_own_name_on_connection(Gio.DBus.session, NAME,
+    const ownName = () => Gio.bus_own_name_on_connection(Gio.DBus.session, NAME,
         Gio.BusNameOwnerFlags.NONE, null, null);
+    let owner = ownName();
 
     try {
         const {menu, _indicators: indicators} = Main.panel.statusArea.quickSettings;
@@ -55,6 +56,7 @@ export async function run() {
         const labels = tile.menu._getMenuItems().map(item => item.label?.text).filter(Boolean);
         assert(labels.join(',') === 'No timer,15 minutes,30 minutes,1 hour,Keep Awake Settings',
             'The submenu should only contain timer presets and settings');
+        assert(!settings.get_boolean('start-on-login'), 'Autostart must be off by default');
         assert(tile.subtitle === null, 'There should be no default mode label');
         extension._timerItems.get(900).item.activate(null);
         tile.emit('clicked', 1);
@@ -110,11 +112,38 @@ export async function run() {
             await waitFor(() => findTile()?.reactive, 'tile recreation after repeated enable');
             assert(overlay.get_n_children() === menuCount, 'Submenus accumulated after re-enable');
         }
+
+        await waitFor(() => extension._inhibitor.state === 'off', 'session manager ready after re-enable');
+        assert(settings.set_boolean('start-on-login', true), 'Could not enable autostart');
+        assert(extension._inhibitor.state === 'off', 'Changing autostart must not activate Keep Awake immediately');
+        Gio.bus_unown_name(owner);
+        owner = 0;
+        await waitFor(() => extension._inhibitor.state === 'unavailable', 'session manager removed');
+        assert(Main.extensionManager.disableExtension(UUID), 'Could not disable extension');
+        await waitFor(() => !findTile(), 'tile removal before autostart');
+        assert(Main.extensionManager.enableExtension(UUID), 'Could not re-enable with autostart');
+        await waitFor(() => findTile()?.reactive, 'tile with autostart enabled');
+        assert(!findTile().checked && requests.length === 5, 'Autostart must wait for the session manager');
+        owner = ownName();
+        await waitFor(() => findTile().checked && requests.length === 6, 'autostart after session manager appears');
+
+        Main.sessionMode.pushMode('unlock-dialog');
+        await waitFor(() => !findTile().checked && requests[5].closed, 'autostarted mode stops on lock');
+        Main.sessionMode.popMode('unlock-dialog');
+        assert(extension._inhibitor.state === 'off', 'Autostart must not repeat on unlock');
+
+        assert(settings.set_boolean('start-on-login', false), 'Could not disable autostart');
+        assert(Main.extensionManager.disableExtension(UUID), 'Could not disable extension');
+        await waitFor(() => !findTile(), 'tile removal after opting out');
+        assert(Main.extensionManager.enableExtension(UUID), 'Could not re-enable without autostart');
+        await waitFor(() => findTile()?.reactive && extension._inhibitor.state === 'off', 'startup with autostart off');
+        assert(!findTile().checked && requests.length === 6, 'Opting out must prevent autostart');
         print('Keep Awake Quick Settings smoke check passed');
     } finally {
         if (Main.sessionMode.isLocked)
             Main.sessionMode.popMode('unlock-dialog');
-        Gio.bus_unown_name(owner);
+        if (owner)
+            Gio.bus_unown_name(owner);
         for (const request of requests) {
             if (request.watchId)
                 Gio.bus_unwatch_name(request.watchId);
